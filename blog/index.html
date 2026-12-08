@@ -140,6 +140,69 @@
 
 	<main>
 								<article class="entry-card">
+					<h1><small><a href="/blog/2026/12/beware-of-the-design-document-unid.html">beware of the design document's UNID</a></small></h1>
+										<a href="/blog/2026/12/beware-of-the-design-document-unid.prompt" title="View AI image prompt">
+						<img src="/blog/2026/12/beware-of-the-design-document-unid.webp" alt="Hero image for beware of the design document&#39;s UNID" class="hero-image"
+						     loading="lazy" fetchpriority="auto" />
+					</a>
+
+					<hr />
+					<div><p>A common best practice in Domino development is the use of design templates. In your development environment you work with the template and on completion of a feature apply the template to your production databases. There are a <a href="/blog/2007/09/customizing-system-templates.html">few variation</a> of that process, but tht's not our main story.</p>
+<h2><a href="#and-then-copy-paste-happens" id="and-then-copy-paste-happens"></a>and then copy &amp; paste happens</h2>
+<p>A typical scenario: You work on an enhancement request consisting of a few design elements. You will use the design process to apply it to production when done. Suddenly a urgent request for that one view comes in and to oblige you copy &amp; paste it directly to production from the template. No harm done, designer updates the view like any other?</p>
+<h2><a href="#subtle-changes" id="subtle-changes"></a>Subtle Changes</h2>
+<p>When you copy a design element, regardless of same or other database, it will get a new UNID. A UNID basically is a glorified timestamp. A paste operation is a create event that triggers the release of a new time stamp. so you have 2 different outcomes.</p>
+<table>
+ <thead>
+  <tr>
+   <th align="left">Created by</th>
+   <th align="left">UNID</th>
+  </tr>
+ </thead>
+ <tbody>
+  <tr>
+   <td align="left">Copy &amp; paste</td>
+   <td align="left">different from template</td>
+  </tr>
+  <tr>
+   <td align="left">refresh/replace design</td>
+   <td align="left">same as template</td>
+  </tr>
+ </tbody>
+</table>
+<p>It doesn't matter as long as you don't want or need to access a design element by its UNID. In DRAPI we use the UNID to distinguish views with the same name, so the UNID matters. You have been warned.</p>
+<h2><a href="#cleaning-it-up" id="cleaning-it-up"></a>Cleaning it up</h2>
+<p>Luckily UNIDs are writable, unfortunately only for new design elements. Here is a method that can fix your UNID, written with <a href="https://github.com/HCL-TECH-SOFTWARE/domino-jnx">DominoJNX</a>:</p>
+<pre><code class="language-java">public void fixUnid(Database db, Document designDoc, String newUnid) {
+    Document newDoc = db.createDocument();
+    designDoc.allItems().forEach(item -&gt; {
+        try {
+          item.copyToDocument(newDoc, true);
+        } catch (Exception e) {
+          System.err.printf("Error copying item: %s %s%n", item.getName(), e.getMessage());
+        }
+    });
+
+    // This onw makes it a real design element
+    newDoc.setDocumentClass(designDoc.getDocumentClass());
+    newDoc.setUNID(newUnid);
+    newDoc.save();
+    // TODO: Removal of the old
+}
+</code></pre>
+<p>As usual YMMV</p></div>
+					<hr />
+					<p><p>
+						Posted by <span rel="author">Stephan H Wissel</span> on 08 December 2026
+<span class="meta-sep" aria-hidden="true">|</span>
+categories: <a class="meta-category" href="/blog/categories/domino.html">Domino</a><a class="meta-category" href="/blog/categories/drapi.html">DRAPI</a>
+
+						<script type="text/javascript">
+							var permaLink = "https://wissel.net/blog/2026/12/beware-of-the-design-document-unid.html";
+						</script>
+					</p></p>
+				</article>
+				<article class="entry-card">
 					<h1><small><a href="/blog/2026/10/shifting-priorities.html">Shifting priorities</a></small></h1>
 										<a href="/blog/2026/10/shifting-priorities.prompt" title="View AI image prompt">
 						<img src="/blog/2026/10/shifting-priorities.webp" alt="Hero image for Shifting priorities" class="hero-image"
@@ -476,152 +539,6 @@ categories: <a class="meta-category" href="/blog/categories/development.html">De
 						</script>
 					</p></p>
 				</article>
-				<article class="entry-card">
-					<h1><small><a href="/blog/2026/07/welcome-http-query.html">welcome http query</a></small></h1>
-										<a href="/blog/2026/07/welcome-http-query.prompt" title="View AI image prompt">
-						<img src="/blog/2026/07/welcome-http-query.webp" alt="Hero image for welcome http query" class="hero-image"
-						     loading="lazy" fetchpriority="auto" />
-					</a>
-
-					<hr />
-					<div><p>In 2026, after a 16 years pause, HTTP gained a new keyword <a href="https://datatracker.ietf.org/doc/html/rfc10008">QUERY</a>. Much <a href="https://www.theregister.com/devops/2026/07/13/http-gets-a-query-method-so-complex-searches-can-stop-pretending-to-be-post/5270192">has been said</a> and <a href="https://www.reddit.com/r/webdev/comments/1ummfyr/rfc_10008_is_official_the_http_query_method_is/?rdt=34595">said</a> about the <code>GET</code> with a body. But why did it take so long?</p>
-<h2><a href="#agreement-not-implementation" id="agreement-not-implementation"></a>Agreement not implementation</h2>
-<p>I'll share a secret: QUERY has been <a href="https://github.com/Stwissel/httpfun">supported</a> by HTTP for a long time. So has <code>HTTP UNIVERSE</code> or <code>HTTP TANGO</code> The protocol doesn't care for the keyword. Your client an server care. <code>HTTP GET</code> can't contain a body - nonsense. Of course it can. And you can expect, unless you control both sides, that it will fail in one way or another.</p>
-<p>So the <a href="https://en.wikipedia.org/wiki/Internet_Engineering_Task_Force">IETF</a> standards are the etiquette of interaction, not the laws. They are the gentlemen agreement stating "If we both follow the RFC, we can have the reasonable expectation that this exchange of information could work".</p>
-<p>Hammering out agreements that don't break previous ones it time consuming and tedious, especially in venerable, foundational standards like http. just see how time tested the standards surrounding http are:</p>
-<h3><a href="#standards" id="standards"></a>Standards</h3>
-<table>
- <thead>
-  <tr>
-   <th>Method</th>
-   <th align="center">Standardized</th>
-   <th>Document</th>
-  </tr>
- </thead>
- <tbody>
-  <tr>
-   <td>GET</td>
-   <td align="center">1991</td>
-   <td>HTTP/0.9</td>
-  </tr>
-  <tr>
-   <td>GET, HEAD, POST</td>
-   <td align="center">1996</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/rfc1945">RFC 1945</a></td>
-  </tr>
-  <tr>
-   <td>OPTIONS, PUT, DELETE, TRACE, CONNECT</td>
-   <td align="center">1997</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/rfc2068">RFC 2068</a></td>
-  </tr>
-  <tr>
-   <td></td>
-   <td align="center">refined 1999</td>
-   <td>(HTTP/1.1) <a href="https://datatracker.ietf.org/doc/html/rfc2616">RFC 2616</a></td>
-  </tr>
-  <tr>
-   <td>PATCH</td>
-   <td align="center">2010</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/5789">RFC 5789</a></td>
-  </tr>
-  <tr>
-   <td>Summarized HTTP semantics</td>
-   <td align="center">2022</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/9110">RFC 9110</a></td>
-  </tr>
-  <tr>
-   <td>QUERY</td>
-   <td align="center">2026</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/10008">RFC 10008</a></td>
-  </tr>
- </tbody>
-</table>
-<h3><a href="#extensions" id="extensions"></a>Extensions</h3>
-<table>
- <thead>
-  <tr>
-   <th>Extension</th>
-   <th>Since</th>
-   <th>Document</th>
-   <th>Methods added</th>
-  </tr>
- </thead>
- <tbody>
-  <tr>
-   <td>WebDAV (core)</td>
-   <td>1999</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/2518">RFC 2518</a></td>
-   <td>PROPFIND, PROPPATCH, MKCOL, COPY, MOVE, LOCK, UNLOCK</td>
-  </tr>
-  <tr>
-   <td></td>
-   <td>revised 2007</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/4918">RFC 4918</a></td>
-   <td></td>
-  </tr>
-  <tr>
-   <td>DeltaV (versioning)</td>
-   <td>2002</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/3253">RFC 3253</a></td>
-   <td>CHECKOUT, CHECKIN, VERSION-CONTROL, REPORT, MERGE, …</td>
-  </tr>
-  <tr>
-   <td>Ordered Collections</td>
-   <td>2003</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/3648">RFC 3648</a></td>
-   <td>ORDERPATCH</td>
-  </tr>
-  <tr>
-   <td>ACL (Access Control List)</td>
-   <td>2004</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/3477">RFC 3744</a></td>
-   <td>ACL</td>
-  </tr>
-  <tr>
-   <td>CalDAV (calendaring)</td>
-   <td>2007</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/4791">RFC 4791</a></td>
-   <td>MKCALENDAR</td>
-  </tr>
-  <tr>
-   <td><strong>SEARCH</strong></td>
-   <td>2008</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/5323">RFC 5323</a></td>
-   <td><strong>SEARCH</strong></td>
-  </tr>
-  <tr>
-   <td>BIND (bindings)</td>
-   <td>2010</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/5842">RFC 5842</a></td>
-   <td>BIND, UNBIND, REBIND</td>
-  </tr>
-  <tr>
-   <td>CardDAV (contacts)</td>
-   <td>2011</td>
-   <td><a href="https://datatracker.ietf.org/doc/html/6352">RFC 6352</a></td>
-   <td>(reuses WebDAV methods)</td>
-  </tr>
- </tbody>
-</table>
-<p>The WebDAV SEARCH method (2008) was the early inspiration for QUERY — drafts even used the name SEARCH before the working group settled on QUERY to avoid the WebDAV baggage and map cleanly onto the URI query component.</p>
-<h3><a href="#http-anything" id="http-anything"></a>HTTP anything</h3>
-<p>Don't believe <code>HTTP TANGO</code> would work? Just clone my <a href="https://github.com/Stwissel/httpfun">little fun project</a>, run it and open the developer tools to watch the network.<br>
-  Works, since it controls both ends.</p>
-<p><img src="/blog/images/2026/httpfun.png" alt="Fun with HTTP methods"></p>
-<h3><a href="#tooling-needs-to-catch-up" id="tooling-needs-to-catch-up"></a>Tooling needs to catch up</h3>
-<p>Now <code>QUERY</code> is a standard, tooling needs to catch up. Enums need extension and adjacent standards updated. E.g <a href="https://spec.openapis.org/oas/v3.0.3.html">OpenAPI 3.x</a> has no provision for new HTTP syntax, while <a href="https://www.usebruno.com/">Bruno</a> and <a href="https://curl.se/">curl</a> do just fine.</p>
-<p>As usual YMMV</p></div>
-					<hr />
-					<p><p>
-						Posted by <span rel="author">Stephan H Wissel</span> on 17 July 2026
-<span class="meta-sep" aria-hidden="true">|</span>
-categories: <a class="meta-category" href="/blog/categories/https.html">HTTP(S)</a><a class="meta-category" href="/blog/categories/openapi.html">OpenAPI</a><a class="meta-category" href="/blog/categories/protocols.html">Protocols</a><a class="meta-category" href="/blog/categories/webdevelopment.html">WebDevelopment</a>
-
-						<script type="text/javascript">
-							var permaLink = "https://wissel.net/blog/2026/07/welcome-http-query.html";
-						</script>
-					</p></p>
-				</article>
 				<ul class="breadcrumb pull-centre">
 					<li><a href="/blog/all.html" title="That's a loooong list!">Older entries<i class="icon-hand-right"></i></a>
 					</li>
@@ -679,8 +596,8 @@ categories: <a class="meta-category" href="/blog/categories/https.html">HTTP(S)<
 		<li><a href="/blog/categories/cycling.html">Cycling</a> <span class="sidebar-count">8</span></li>
 		<li><a href="/blog/categories/development.html">Development</a> <span class="sidebar-count">13</span></li>
 		<li><a href="/blog/categories/docker.html">Docker</a> <span class="sidebar-count">8</span></li>
-		<li><a href="/blog/categories/domino.html">Domino</a> <span class="sidebar-count">7</span></li>
-		<li><a href="/blog/categories/drapi.html">DRAPI</a> <span class="sidebar-count">3</span></li>
+		<li><a href="/blog/categories/domino.html">Domino</a> <span class="sidebar-count">8</span></li>
+		<li><a href="/blog/categories/drapi.html">DRAPI</a> <span class="sidebar-count">4</span></li>
 		<li><a href="/blog/categories/dxlmagic.html">DXLMagic</a> <span class="sidebar-count">8</span></li>
 		<li><a href="/blog/categories/elearning.html">eLearning</a> <span class="sidebar-count">7</span></li>
 		<li><a href="/blog/categories/github.html">GitHub</a> <span class="sidebar-count">8</span></li>
@@ -775,7 +692,7 @@ categories: <a class="meta-category" href="/blog/categories/https.html">HTTP(S)<
 		<li><a href="/blog/2023/">2023</a> <span class="sidebar-count">19</span></li>
 		<li><a href="/blog/2024/">2024</a> <span class="sidebar-count">12</span></li>
 		<li><a href="/blog/2025/">2025</a> <span class="sidebar-count">12</span></li>
-		<li><a href="/blog/2026/">2026</a> <span class="sidebar-count">18</span></li>
+		<li><a href="/blog/2026/">2026</a> <span class="sidebar-count">19</span></li>
 	</ul>
 	<a slot="footer" href="/blog/all.html" title="Every post, one page">Complete archive</a>
 </wa-card>
